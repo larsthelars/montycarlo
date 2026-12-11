@@ -1,10 +1,8 @@
 from numpy.random import Generator
 import numpy as np
 from collections.abc import Callable, Sequence
-from numpy.typing import ArrayLike, DTypeLike, NDArray
 import matplotlib.pyplot as plt
 from scipy.stats import poisson
-from typing import Type
 
 type InputSpec = DistributionMain | tuple[str, *tuple[float | Sequence[float], ...]]
 type N1DArray[ScalarT: np.generic] = np.ndarray[tuple[int], np.dtype[ScalarT]]
@@ -19,7 +17,7 @@ class DistributionMain():
         NotImplementedError: When a unimplemented method is called an error is raised containing the name of the distribution and the name of the method.
     """    
     
-    #The colors used when ploting the distrebutions
+    #The colors used when plotting the distributions
     fillcolor="#0048ff43"
     edgecolor="#0048ffff"
     
@@ -31,8 +29,6 @@ class DistributionMain():
     
     def  what(self)->None:
         """Prints the name of the distribution type
-        Returns:
-            distribution type (str) 
         """
         print(f"This is a {self.__class__.__name__.lower()} distribution.")
         
@@ -60,14 +56,19 @@ class DistributionMain():
         """Plots the distribution
         """
         raise NotImplementedError(f"plot is not implemented for the {self.__class__.__name__.lower()} distribution")
+    
+    def data(self)->None:
+        """Returns the data
+        """
+        raise NotImplementedError(f"data is not implemented for the {self.__class__.__name__.lower()} distribution")
 class Constant(DistributionMain):
     """A distribution class for constant values, takes a float witch is always returned when a sample is drawn.
     
     Args:
-        data (float): The constant value.
+        constant (float): The constant value.
     """    
-    def __init__(self,data:float)->None:
-        self.data=data
+    def __init__(self,constant:float)->None:
+        self.cons=constant
         
     def summarize(self) -> tuple[float, float]:
         """Returns the variables given doing initialization of the class.
@@ -75,7 +76,7 @@ class Constant(DistributionMain):
         Returns:
             tuple[float,float]: Tuple containing the constant value on the form Tuple[constant,0.0].
         """
-        return self.data, 0.0
+        return self.cons, 0.0
     
     def draw_samples(self,n:int,*args)->N1DArray[np.float64]:
         """Generates a dataset of size 'n', containing only the variable given on initialization.
@@ -86,22 +87,26 @@ class Constant(DistributionMain):
         Returns:
             N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
-        return np.repeat(self.data,n)
+        return np.repeat(self.cons,n)
         
     def plot(self)->None:
-        d=self.data
-        sig=0.01
-        x=np.linspace(d-1,d+1,1000)
-        plt.fill(x,gauss(x,sig,d),self.fillcolor)
-        plt.plot(x,gauss(x,sig,d),)
+        """Plots the constant value using plt.bar. Why would you plot a constant value tho?
+        """
+        xtick,xcounts=np.unique(self.cons,return_counts=True)
+        plt.bar(xtick,xcounts,color=self.fillcolor,edgecolor=self.edgecolor)
         ax=plt.gca()
         ax.set_ylabel("Probability")
         ax.set_xlabel("Value")
         plt.show()
         plt.close()
 class Normal(DistributionMain):    
+    """A distribution class for Gaussian values, takes a mean value and value for the standart deviation.
     
-    def __init__(self,mean,std)->None:
+    Args:
+        mean (float): The mean value of the gaussian distribution.
+        std (float): The standart deviation of the gaussian distribution.
+    """ 
+    def __init__(self,mean:float,std:float)->None:
         self.mean=mean
         self.std=std
         
@@ -126,7 +131,10 @@ class Normal(DistributionMain):
         return rng.normal(self.mean,self.std,n)
     
     def plot(self) -> None:
-        x=np.linspace(self.mean-3*(2+self.std),self.mean+3*(2+self.std),10000)
+        """Plots the gaussian distribution.
+        """        
+        
+        x=np.linspace(self.mean-3*(self.std),self.mean+3*(self.std),10000)
         plt.plot(x,gauss(x,self.std,self.mean),self.edgecolor)
         plt.fill(x,gauss(x,self.std,self.mean),self.fillcolor)
         ax=plt.gca()
@@ -136,11 +144,20 @@ class Normal(DistributionMain):
         plt.close()
 
 class Poisson(DistributionMain):
+    """A distribution class for possion values, takes expected rate of occurrences.
     
-    def __init__(self,lam:float):
+    Args:
+        lam (float): The expected rate of occurrences.
+    """
+    def __init__(self,lam:float):        
         self.lam=lam
         
     def summarize(self) -> tuple[float, float]:
+        """Returns the variables given doing initialization of the class.
+
+        Returns:
+            tuple[float, float]: Tuple containing the expected rate of occurrences and the deviation in the form tuple[expected rate, deviation]
+        """        
         return self.lam, np.sqrt(self.lam)
     
     def draw_samples(self, n:int, rng:Generator) -> N1DArray[np.float64]:
@@ -156,6 +173,8 @@ class Poisson(DistributionMain):
         return rng.poisson(self.lam,n).astype(float)
     
     def plot(self) -> None:
+        """Plots the possion distribution using plt.bar.
+        """        
         x = np.arange(0, int(self.lam + 5 * np.sqrt(self.lam)) + 1)
         plt.bar(x,poisson.pmf(x,self.lam),color=self.fillcolor,edgecolor=self.edgecolor)
         ax=plt.gca()
@@ -165,46 +184,74 @@ class Poisson(DistributionMain):
         plt.close()
 
 class Empirical(DistributionMain):
+    """A distribution class for Empirical values, takes a list or array like of floats.
     
-    def __init__(self,data:list[float]|N1DArray[np.float64]):
-        self.data=np.asarray(data)
+    Args:
+        data (list[float] | N1DArray[np.float64]): A  list of floats or a 1 dimensional arraylike with the dtype of np.float64.
+    """  
+    def __init__(self,dataset:list[float]|N1DArray[np.float64]):      
+        self.dataset=np.asarray(dataset)
         
     def summarize(self) -> tuple[float, float]:
-        return np.mean(self.data),np.std(self.data)
+        """Returns the variables given doing initialization of the class.
+
+        Returns:
+            tuple[float, float]: Tuple containing the mean and the std of the data in the form tuple[mean, std]
+        """        
+        return np.mean(self.dataset),np.std(self.dataset)
     
     def draw_samples(self, n: int, rng: Generator) -> N1DArray[np.float64]:
         """Generates a dataset of size 'n' using rng.choice.
 
         Args:
-            n (int): The number of draws made to generate the data set, ae. the size of the data set.
-            rng (Generator): The numpy.random.Generator used to simulate the data set.
+            n (int): The number of draws made to generate the dataset, ae. the size of the dataset.
+            rng (Generator): The numpy.random.Generator used to simulate the dataset.
 
         Returns:
             N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
-        return rng.choice(self.data,n)
+        return rng.choice(self.dataset,n)
 
     def plot(self) -> None:
-        
-        xtick,xcounts=np.unique(self.data,return_counts=True)
-
-        plt.bar(xtick,xcounts,color=self.fillcolor,edgecolor=self.edgecolor)
-        
+        """Plots a histogram of the data.
+        """        
+        plt.hist(self.dataset,histtype="step",color=self.edgecolor,density=True)
+        plt.hist(self.dataset,histtype="stepfilled",color=self.fillcolor,density=True)
         ax=plt.gca()
-        ax.set_ylabel("Counts")
+        ax.set_ylabel("Probability")
         ax.set_xlabel("Value")
-        ax.set_xticks(xtick)
-        ax.set_xticklabels(xtick)
         plt.grid(ls=":")
         
         plt.show()
         plt.close()
 
+    def data(self)->N1DArray[np.float64]:
+        """Returns the dataset in the
+
+        Returns:
+            N1DArray[np.float64]: A 1 dimensional NDarray of dtype float64 containing the empiric data 
+        """        
+        return self.dataset
 
 def propagate(function:Callable,input:list[InputSpec],samples:int=1000,rng:Generator|None=None)->Empirical:
-    if rng==None:
+    """Monte Carlo propagates errors of given distributions over a given function.
+
+    Args:
+        function (Callable): The function that is being propagated, receives one array per input in order. The function must be compatible with numpy arrays.
+        
+        input (list[InputSpec]): A list of inputs, they are inserted into the function in order.
+        The list may contain any combination of DistributionMain and tuple's containing the name of a distribution followed by a list of the inputs variables.
+        For example is Empirical([2.0, 1.9, 2.1, 2.0, 2.0, 1.8, 2.3]) equivalent with ("Empirical",[2.0, 1.9, 2.1, 2.0, 2.0, 1.8, 2.3]). The string is NOT case sensitive.
+        
+        samples (int, optional): The number of samples drawn. Defaults to 1000.
+        
+        rng (Generator | None, optional): The np.random.Generator used when drawing samples, np.random.default_rng(seed=123) is used when None. Defaults to None.
+
+    Returns:
+        Empirical: The propagated distribution in the form of a Empirical, the dataset can get pulled by using .data().
+    """    
+    if rng is None:
         rng=np.random.default_rng(seed=123)
-    
     
     def _build(spec)->DistributionMain:
         """Used to turn elements in the input list that isn't a distribution into a distribution
@@ -214,19 +261,13 @@ def propagate(function:Callable,input:list[InputSpec],samples:int=1000,rng:Gener
         if isinstance(spec,DistributionMain):
             return spec
         name, *params = spec
-        return DistributionMain.registry[name.lower()](*params)
+        try:
+            cls=DistributionMain.registry[name.lower()]
+        except KeyError:
+            raise ValueError(f"Unknown distribution '{name}'. Available: {list(DistributionMain.registry)}")
+        return cls(*params)
     inputs=[_build(i) for i in input]
 
     numbers = [i.draw_samples(samples,rng) for i in inputs]
     
     return Empirical(function(*numbers))
-
-x = Normal(1.0, 0.1)
-y = ("Poisson",2.0)
-z = Empirical([2.0, 1.9, 2.1, 2.0, 2.0, 1.8, 2.3])
-
-def f(x, y, z):
-    return (x+y) * z**2
-
-w = propagate(f,[x, y, z])
-w.plot()
