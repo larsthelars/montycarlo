@@ -4,8 +4,8 @@ from collections.abc import Callable, Sequence
 import matplotlib.pyplot as plt
 from scipy.stats import poisson
 
-type InputSpec = DistributionMain | tuple[str, *tuple[float | Sequence[float], ...]]
 type N1DArray[ScalarT: np.generic] = np.ndarray[tuple[int], np.dtype[ScalarT]]
+type InputSpec = DistributionMain | tuple[str, *tuple[float | N1DArray[np.float64] | Sequence[float], ...]]
 
 gauss=lambda x,sig,mu: 1/np.sqrt(2*np.pi*sig**2) * np.exp(-(x-mu)**2/(2*sig**2))
 
