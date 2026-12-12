@@ -78,7 +78,7 @@ class Constant(DistributionMain):
         """
         return self.cons, 0.0
     
-    def draw_samples(self, n:int) -> N1DArray[np.float64]:
+    def draw_samples(self, n:int, *args) -> N1DArray[np.float64]:
         """Generates a dataset of size 'n', containing only the variable given on initialization.
 
         Args:
