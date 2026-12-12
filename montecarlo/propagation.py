@@ -7,7 +7,7 @@ from scipy.stats import poisson
 type N1DArray[ScalarT: np.generic] = np.ndarray[tuple[int], np.dtype[ScalarT]]
 type InputSpec = DistributionMain | tuple[str, *tuple[float | N1DArray[np.float64] | Sequence[float], ...]]
 
-gauss=lambda x,sig,mu: 1/np.sqrt(2*np.pi*sig**2) * np.exp(-(x-mu)**2/(2*sig**2))
+gauss=lambda x, sig, mu: 1 / np.sqrt(2 * np.pi * sig**2) * np.exp(-(x - mu)**2 / (2 * sig**2))
 
 
 class DistributionMain():
@@ -21,26 +21,26 @@ class DistributionMain():
     fillcolor="#0048ff43"
     edgecolor="#0048ffff"
     
-    registry: dict[str,type["DistributionMain"]]={}
+    registry: dict[str, type["DistributionMain"]] = {}
     def __init_subclass__(cls,) -> None:
         """Is run on when a new subclass is defined and automatically adds the name of the class to registry
         """        
         DistributionMain.registry[cls.__name__.lower()] = cls
     
-    def  what(self)->None:
+    def  what(self) -> None:
         """Prints the name of the distribution type
         """
         print(f"This is a {self.__class__.__name__.lower()} distribution.")
         
-    def summarize(self)->tuple[float,float]:
+    def summarize(self) -> tuple[float, float]:
         """Returns the variables given doing initialization of the class.
 
         Returns:
-            tuple[float,float]: Tuple containing the initial variables.
+            tuple[float, float]: Tuple containing the initial variables.
         """
         raise NotImplementedError(f"summarize is not implemented for {self.__class__.__name__.lower()} distribution")
     
-    def draw_samples(self,n:int,rng:Generator)->N1DArray[np.float64]:
+    def draw_samples(self, n:int, rng:Generator) -> N1DArray[np.float64]:
         """Generates a dataset of size 'n' using the given numpy Generator.
 
         Args:
@@ -52,12 +52,12 @@ class DistributionMain():
         """
         raise NotImplementedError(f"draw_samples is not implemented for {self.__class__.__name__.lower()} distribution")
     
-    def plot(self)->None:
+    def plot(self) -> None:
         """Plots the distribution
         """
         raise NotImplementedError(f"plot is not implemented for the {self.__class__.__name__.lower()} distribution")
     
-    def data(self)->None:
+    def data(self) -> None:
         """Returns the data
         """
         raise NotImplementedError(f"data is not implemented for the {self.__class__.__name__.lower()} distribution")
@@ -67,18 +67,18 @@ class Constant(DistributionMain):
     Args:
         constant (float): The constant value.
     """    
-    def __init__(self,constant:float)->None:
+    def __init__(self, constant:float) -> None:
         self.cons=constant
         
     def summarize(self) -> tuple[float, float]:
         """Returns the variables given doing initialization of the class.
 
         Returns:
-            tuple[float,float]: Tuple containing the constant value on the form Tuple[constant,0.0].
+            tuple[float, float]: Tuple containing the constant value on the form Tuple[constant,0.0].
         """
         return self.cons, 0.0
     
-    def draw_samples(self,n:int,*args)->N1DArray[np.float64]:
+    def draw_samples(self, n:int) -> N1DArray[np.float64]:
         """Generates a dataset of size 'n', containing only the variable given on initialization.
 
         Args:
@@ -87,13 +87,14 @@ class Constant(DistributionMain):
         Returns:
             N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
-        return np.repeat(self.cons,n)
+        return np.repeat(self.cons, n)
         
-    def plot(self)->None:
+    def plot(self) -> None:
         """Plots the constant value using plt.bar. Why would you plot a constant value tho?
         """
-        xtick,xcounts=np.unique(self.cons,return_counts=True)
-        plt.bar(xtick,xcounts,color=self.fillcolor,edgecolor=self.edgecolor)
+        xtick, xcounts=np.unique(self.cons, return_counts=True)
+        
+        plt.bar(xtick, xcounts, color = self.fillcolor, edgecolor = self.edgecolor)
         ax=plt.gca()
         ax.set_ylabel("Probability")
         ax.set_xlabel("Value")
@@ -106,17 +107,17 @@ class Normal(DistributionMain):
         mean (float): The mean value of the gaussian distribution.
         std (float): The standart deviation of the gaussian distribution.
     """ 
-    def __init__(self,mean:float,std:float)->None:
+    def __init__(self, mean:float, std:float) -> None:
         self.mean=mean
         self.std=std
         
-    def summarize(self)->tuple[float,float]:
+    def summarize(self) -> tuple[float, float]:
         """Returns the variables given doing initialization of the class.
 
         Returns:
             tuple[float,float]:Tuple containing mean and standarddeviation in the form tuple[mean, std]
         """
-        return self.mean,self.std
+        return self.mean, self.std
     
     def draw_samples(self, n: int, rng:Generator) -> N1DArray[np.float64]:
         """Generates a Gaussian dataset of size 'n' using rng.normal.
@@ -128,15 +129,16 @@ class Normal(DistributionMain):
         Returns:
             N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
-        return rng.normal(self.mean,self.std,n)
+        return rng.normal(self.mean, self.std, n)
     
     def plot(self) -> None:
         """Plots the gaussian distribution.
         """        
         
-        x=np.linspace(self.mean-3*(self.std),self.mean+3*(self.std),10000)
-        plt.plot(x,gauss(x,self.std,self.mean),self.edgecolor)
-        plt.fill(x,gauss(x,self.std,self.mean),self.fillcolor)
+        x=np.linspace(self.mean-3 * (self.std), self.mean+3 * (self.std), 10000)
+        
+        plt.plot(x, gauss(x, self.std, self.mean), self.edgecolor)
+        plt.fill(x, gauss(x, self.std, self.mean), self.fillcolor)
         ax=plt.gca()
         ax.set_ylabel("Probability")
         ax.set_xlabel("Value")
@@ -149,7 +151,7 @@ class Poisson(DistributionMain):
     Args:
         lam (float): The expected rate of occurrences.
     """
-    def __init__(self,lam:float):        
+    def __init__(self, lam:float) -> None:   
         self.lam=lam
         
     def summarize(self) -> tuple[float, float]:
@@ -170,13 +172,14 @@ class Poisson(DistributionMain):
         Returns:
             N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
-        return rng.poisson(self.lam,n).astype(float)
+        return rng.poisson(self.lam, n).astype(float)
     
     def plot(self) -> None:
         """Plots the possion distribution using plt.bar.
         """        
         x = np.arange(0, int(self.lam + 5 * np.sqrt(self.lam)) + 1)
-        plt.bar(x,poisson.pmf(x,self.lam),color=self.fillcolor,edgecolor=self.edgecolor)
+        
+        plt.bar(x, poisson.pmf(x, self.lam), color=self.fillcolor, edgecolor=self.edgecolor)
         ax=plt.gca()
         ax.set_ylabel("Probability")
         ax.set_xlabel("Events")
@@ -189,7 +192,7 @@ class Empirical(DistributionMain):
     Args:
         data (list[float] | N1DArray[np.float64]): A  list of floats or a 1 dimensional arraylike with the dtype of np.float64.
     """  
-    def __init__(self,dataset:list[float]|N1DArray[np.float64]):      
+    def __init__(self, dataset: list[float] | N1DArray[np.float64]):      
         self.dataset=np.asarray(dataset)
         
     def summarize(self) -> tuple[float, float]:
@@ -198,7 +201,7 @@ class Empirical(DistributionMain):
         Returns:
             tuple[float, float]: Tuple containing the mean and the std of the data in the form tuple[mean, std]
         """        
-        return np.mean(self.dataset),np.std(self.dataset)
+        return np.mean(self.dataset), np.std(self.dataset)
     
     def draw_samples(self, n: int, rng: Generator) -> N1DArray[np.float64]:
         """Generates a dataset of size 'n' using rng.choice.
@@ -210,7 +213,7 @@ class Empirical(DistributionMain):
         Returns:
             N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
-        return rng.choice(self.dataset,n)
+        return rng.choice(self.dataset, n)
 
     def plot(self) -> None:
         """Plots a histogram of the data.
@@ -225,7 +228,7 @@ class Empirical(DistributionMain):
         plt.show()
         plt.close()
 
-    def data(self)->N1DArray[np.float64]:
+    def data(self) -> N1DArray[np.float64]:
         """Returns the dataset in the
 
         Returns:
@@ -233,7 +236,40 @@ class Empirical(DistributionMain):
         """        
         return self.dataset
 
-def propagate(function:Callable,input:list[InputSpec],samples:int=1000,rng:Generator|None=None)->Empirical:
+class Uniform(DistributionMain):
+    """A distribution class for Uniform distributions, takes a min and then max value.
+    
+    Args:
+        min (float): The lover boundary of the distribution.
+        max (float): The higher boundary of the distribution.
+    """ 
+    def __init__(self, min:float, max:float) -> None:       
+        self.min=min
+        self.max=max
+
+    def summarize(self) -> tuple[float, float]:
+        """Returns the variables given doing initialization of the class.
+
+        Returns:
+            tuple[float, float]: Tuple containing the lover bound and the hight bound of the distribution in the form tuple[min, max]
+        """         
+        return (self.min, self.max)
+
+    def draw_samples(self, n: int, rng: Generator) -> N1DArray[np.float64]:
+        """Generates a dataset of size 'n' using rng.uniform.
+
+        Args:
+            n (int): The number of draws made to generate the dataset, ae. the size of the dataset.
+            rng (Generator): The numpy.random.Generator used to simulate the dataset.
+
+        Returns:
+            N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
+        """
+        return rng.uniform(self.min, self.max, n)
+    
+    
+    
+def propagate(function:Callable, input:list[InputSpec], samples:int=1000, rng:Generator | None = None) -> Empirical:
     """Monte Carlo propagates errors of given distributions over a given function.
 
     Args:
@@ -253,12 +289,12 @@ def propagate(function:Callable,input:list[InputSpec],samples:int=1000,rng:Gener
     if rng is None:
         rng=np.random.default_rng(seed=123)
     
-    def _build(spec)->DistributionMain:
+    def _build(spec) -> DistributionMain:
         """Used to turn elements in the input list that isn't a distribution into a distribution
         Returns:
             DistributionMain: a newly initialized DistributionMain subclass or if one was given, the old one original one.
         """
-        if isinstance(spec,DistributionMain):
+        if isinstance(spec, DistributionMain):
             return spec
         name, *params = spec
         try:

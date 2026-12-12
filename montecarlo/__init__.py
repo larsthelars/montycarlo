@@ -1,2 +1,2 @@
-from montecarlo.propagation import propagate,DistributionMain,Constant,Normal,Poisson,Empirical
-__all__ = ["propagate","DistributionMain","Constant","Normal","Poisson","Empirical"]
+from montecarlo.propagation import propagate,DistributionMain,Constant,Normal,Poisson,Empirical,Uniform
+__all__ = ["propagate","DistributionMain","Constant","Normal","Poisson","Empirical","Uniform"]
