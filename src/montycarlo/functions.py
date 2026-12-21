@@ -1,8 +1,8 @@
 from numpy.random import Generator
 import numpy as np
 from collections.abc import Callable
-from montecarlo.distributions import DistributionMain, Empirical
-from montecarlo.typing import InputSpec
+from montycarlo.distributions import DistributionMain, Empirical
+from montycarlo.typing import InputSpec
 
 
 def propagate(function:Callable, input:list[InputSpec], samples:int=1000, rng:Generator | None = None) -> Empirical:

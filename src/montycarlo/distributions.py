@@ -1,13 +1,11 @@
 from numpy.random import Generator
 import numpy as np
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 import matplotlib.pyplot as plt
 from scipy.stats import poisson
-
-type N1DArray[ScalarT: np.generic] = np.ndarray[tuple[int], np.dtype[ScalarT]]
-type InputSpec = DistributionMain | tuple[str, *tuple[float | N1DArray[np.float64] | Sequence[float], ...]]
-
-gauss=lambda x, sig, mu: 1 / np.sqrt(2 * np.pi * sig**2) * np.exp(-(x - mu)**2 / (2 * sig**2))
+from typing import Any
+from inspect import signature
+from montycarlo.typing import N1DArray
 
 
 class DistributionMain():
@@ -61,6 +59,7 @@ class DistributionMain():
         """Returns the data
         """
         raise NotImplementedError(f"data is not implemented for the {self.__class__.__name__.lower()} distribution")
+
 class Constant(DistributionMain):
     """A distribution class for constant values, takes a float witch is always returned when a sample is drawn.
     
@@ -100,6 +99,8 @@ class Constant(DistributionMain):
         ax.set_xlabel("Value")
         plt.show()
         plt.close()
+
+
 class Normal(DistributionMain):    
     """A distribution class for Gaussian values, takes a mean value and value for the standart deviation.
     
@@ -133,7 +134,9 @@ class Normal(DistributionMain):
     
     def plot(self) -> None:
         """Plots the gaussian distribution.
-        """        
+        """
+                
+        gauss=lambda x, sig, mu: 1 / np.sqrt(2 * np.pi * sig**2) * np.exp(-(x - mu)**2 / (2 * sig**2))
         
         x=np.linspace(self.mean-3 * (self.std), self.mean+3 * (self.std), 10000)
         
@@ -144,6 +147,8 @@ class Normal(DistributionMain):
         ax.set_xlabel("Value")
         plt.show()
         plt.close()
+
+
 
 class Poisson(DistributionMain):
     """A distribution class for possion values, takes expected rate of occurrences.
@@ -186,13 +191,15 @@ class Poisson(DistributionMain):
         plt.show()
         plt.close()
 
+
+
 class Empirical(DistributionMain):
     """A distribution class for Empirical values, takes a list or array like of floats.
     
     Args:
         data (list[float] | N1DArray[np.float64]): A  list of floats or a 1 dimensional arraylike with the dtype of np.float64.
     """  
-    def __init__(self, dataset: list[float] | N1DArray[np.float64]):      
+    def __init__(self, dataset: list[float] | N1DArray[np.float64]) -> None:      
         self.dataset=np.asarray(dataset)
         
     def summarize(self) -> tuple[float, float]:
@@ -236,6 +243,8 @@ class Empirical(DistributionMain):
         """        
         return self.dataset
 
+
+
 class Uniform(DistributionMain):
     """A distribution class for Uniform distributions, takes a min and then max value.
     
@@ -266,57 +275,35 @@ class Uniform(DistributionMain):
             N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
         return rng.uniform(self.min, self.max, n)
-    
-    
-    
-def propagate(function:Callable, input:list[InputSpec], samples:int=1000, rng:Generator | None = None) -> Empirical:
-    """Monte Carlo propagates errors of given distributions over a given function.
 
+
+
+class Model(DistributionMain):
+    """A distribution class that takes a Callable and uses it to make a distribution.
+    
     Args:
-        function (Callable): The function that is being propagated, receives one array per input in order. The function must be compatible with numpy arrays.
-        
-        input (list[InputSpec]): A list of inputs, they are inserted into the function in order.
-        The list may contain any combination of DistributionMain and tuple's containing the name of a distribution followed by a list of the inputs variables.
-        For example is Empirical([2.0, 1.9, 2.1, 2.0, 2.0, 1.8, 2.3]) equivalent with ("Empirical",[2.0, 1.9, 2.1, 2.0, 2.0, 1.8, 2.3]). The string is NOT case sensitive.
-        
-        samples (int, optional): The number of samples drawn. Defaults to 1000.
-        
-        rng (Generator | None, optional): The np.random.Generator used when drawing samples, np.random.default_rng(seed=123) is used when None. Defaults to None.
+        model (Callable[[np.random.Generator], Any] | Callable[[int,np.random.Generator], Any]): The Callable used to make the distribution, 
+        the function must take a np.random.Generator as a argument, it may also take a int representing the number of draws. 
+    """
+    def __init__(self,model: Callable[[np.random.Generator], Any] | Callable[[int,np.random.Generator], Any]) -> None:
+        self.model=model
 
-    Returns:
-        Empirical: The propagated distribution in the form of a Empirical, the dataset can get pulled by using .data().
-    """    
-    if rng is None:
-        rng=np.random.default_rng(seed=123)
-    
-    def _build(spec) -> DistributionMain:
-        """Used to turn elements in the input list that isn't a distribution into a distribution
+    def draw_samples(self, n: int, rng: Generator) -> N1DArray[np.float64]:
+        """Generates a dataset of size 'n' using the given model.
+
+        Args:
+            n (int): The number of draws made to generate the dataset, ae. the size of the dataset.
+            rng (Generator): The numpy.random.Generator used to simulate the dataset.
+
         Returns:
-            DistributionMain: a newly initialized DistributionMain subclass or if one was given, the old one original one.
+            N1DArray[np.float64]: A 1 dimensional NDArray of dtype float64
         """
-        if isinstance(spec, DistributionMain):
-            return spec
-        name, *params = spec
-        try:
-            cls=DistributionMain.registry[name.lower()]
-        except KeyError:
-            raise ValueError(f"Unknown distribution '{name}'. Available: {list(DistributionMain.registry)}")
-        return cls(*params)
-    inputs=[_build(i) for i in input]
-
-    numbers = [i.draw_samples(samples,rng) for i in inputs]
-    
-    return Empirical(function(*numbers))
-
-def distributions(do_doc:bool=True):
-    """Prints the names of all distribution subclasses. 
-
-    Args:
-        do_doc (bool, optional): Wether or not to print docstring. Defaults to True.
-    """    
-    if do_doc:
-        for sub in DistributionMain.registry:
-            print(str(sub)+"\n"+str(sub.__doc__)+"\n\n")
-    else:
-        for sub in DistributionMain.registry:
-            print(str(sub))
+        model=self.model
+        
+        if len(signature(model).parameters)>=2:
+            return np.asarray(model(n, rng),dtype=np.float64) #type: ignore
+        else:
+            draws=[]
+            for i in range(n):
+                draws.append(model(rng)) #type: ignore
+            return np.asarray(draws,dtype=np.float64)
