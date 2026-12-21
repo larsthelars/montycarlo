@@ -8,4 +8,10 @@
 
     A parent class, DistributionMain(), whose subclasses are what can be propagated
 
+## Making your owen distribution
+
+    To add your owen distribution type for propagate() you make a subclass of DistributionMain().
+    For propagate() to be abel to use your custom distribution it must contain a draw_samples(). Giving it a __init__() is technically not necessary, but is needed to give the distribution custom values doing initialization.
+
+
 This package was made for DatF.
