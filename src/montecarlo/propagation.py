@@ -307,3 +307,16 @@ def propagate(function:Callable, input:list[InputSpec], samples:int=1000, rng:Ge
     numbers = [i.draw_samples(samples,rng) for i in inputs]
     
     return Empirical(function(*numbers))
+
+def distributions(do_doc:bool=True):
+    """Prints the names of all distribution subclasses. 
+
+    Args:
+        do_doc (bool, optional): Wether or not to print docstring. Defaults to True.
+    """    
+    if do_doc:
+        for sub in DistributionMain.registry:
+            print(str(sub)+"\n"+str(sub.__doc__)+"\n\n")
+    else:
+        for sub in DistributionMain.registry:
+            print(str(sub))
