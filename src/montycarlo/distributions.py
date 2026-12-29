@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from scipy.stats import poisson
 from typing import Any
 from inspect import signature
-from montycarlo.typing import N1DArray
+from .typing import N1DArray
 
 
 class DistributionMain():
