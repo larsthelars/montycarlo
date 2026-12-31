@@ -5,6 +5,11 @@ Named montycarlo after monte carlo propagation and monty python like literally e
 MontyCarlo is fundementely a library for monte carlo uncertainty propagation.
 
 ## Installation
+Clone this repository. Navigate to the folder on your machine, activate the environment for which you want the package installed and execute:
+```bash
+pip install -e .
+```
+The package is now available for this environment.
 
 
 ## Content
@@ -25,4 +30,4 @@ Giving it a __init__() is technically not necessary, but is needed to give the d
 
 ## Example
 
-This package was made for DatF.
+
